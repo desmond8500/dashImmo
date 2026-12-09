@@ -5,13 +5,22 @@
         </button>
     @endcomponent
 
+    <div class="mb-3">
+        @include('components.tabler.search', ['placeholder' => 'Rechercher par nom ou adresse…'])
+    </div>
+
     <div class="row row-cards">
         @forelse ($batiments as $batiment)
             <div class="col-md-6" wire:key="batiment-{{ $batiment->id }}">
                 <div class="card h-100">
                     <div class="card-header">
                         <div>
-                            <h3 class="card-title">{{ $batiment->name }}</h3>
+                            <h3 class="card-title">
+                                {{ $batiment->name }}
+                                @if ($batiment->appartements_count)
+                                    <span class="badge bg-secondary-lt ms-1" title="Appartements occupés / total">{{ $batiment->appartements_occupes_count }}/{{ $batiment->appartements_count }} occupés</span>
+                                @endif
+                            </h3>
                             @if ($batiment->address)
                                 <div class="card-subtitle"><i class="ti ti-map-pin"></i> {{ $batiment->address }}</div>
                             @endif
@@ -20,7 +29,7 @@
                             <a class="btn btn-outline-primary" href="{{ route('tabler.some_contrats_pdf', ['batiment_id' => $batiment->id]) }}" target="_blank" title="Contrats du bâtiment en PDF">
                                 <i class="ti ti-file-type-pdf"></i> PDF
                             </a>
-                            <button class="btn btn-outline-primary btn-icon" wire:click="edit({{ $batiment->id }})" title="Modifier">
+                            <button type="button" class="btn btn-outline-primary btn-icon" wire:click="edit({{ $batiment->id }})" title="Modifier">
                                 <i class="ti ti-edit"></i>
                             </button>
                         </div>
@@ -41,7 +50,7 @@
                                 <p class="text-secondary">{{ $batiment->description }}</p>
                             @endif
 
-                            <div class="subheader mb-2">Appartements ({{ $batiment->appartements->count() }})</div>
+                            <div class="subheader mb-2">Appartements ({{ $batiment->appartements_count }})</div>
                             <div class="d-flex flex-wrap gap-1 mb-3">
                                 @forelse ($batiment->appartements as $appartement)
                                     <a href="{{ route('tabler.appartement', ['appartement_id' => $appartement->id]) }}"
@@ -67,9 +76,13 @@
                 </div>
             </div>
         @empty
-            @include('components.tabler.empty', ['icon' => 'ti-building', 'title' => 'Aucun bâtiment', 'message' => 'Ajoutez un premier bâtiment avec le bouton « Bâtiment ».'])
+            @include('components.tabler.empty', ['icon' => 'ti-building', 'title' => 'Aucun bâtiment', 'message' => $search !== '' ? 'Aucun résultat pour cette recherche.' : 'Ajoutez un premier bâtiment avec le bouton « Bâtiment ».'])
         @endforelse
     </div>
+
+    @if ($batiments->hasPages())
+        <div class="mt-3">{{ $batiments->links() }}</div>
+    @endif
 
     <div class="modal modal-blur fade" id="addBatiment" tabindex="-1" role="dialog" aria-hidden="true" wire:ignore.self>
         <div class="modal-dialog modal-dialog-centered" role="document">

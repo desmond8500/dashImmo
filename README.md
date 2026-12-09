@@ -4,6 +4,10 @@ Application de gestion immobilière (bâtiments, appartements, compteurs, factur
 
 Reprise et mise à jour de l'ancien dépôt « Building-management » (Laravel 8 / Livewire 2).
 
+## Version
+
+La version courante est dans le fichier `VERSION` (affichée en pied de page via `config('app.version')`). Elle est incrémentée à chaque livraison sur `main`.
+
 ## Installation
 
 ```bash

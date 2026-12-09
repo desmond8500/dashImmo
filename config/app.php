@@ -6,6 +6,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Version de l'application : fichier VERSION à la racine, incrémenté à chaque livraison.
+    'version' => trim((string) @file_get_contents(base_path('VERSION'))) ?: 'dev',
+
     'env' => env('APP_ENV', 'production'),
 
     'debug' => (bool) env('APP_DEBUG', false),

@@ -2,13 +2,18 @@
 
 namespace App\Http\Livewire\Tabler\Pages;
 
+use App\Http\Livewire\Tabler\Concerns\InteractsWithPagination;
 use App\Http\Livewire\Tabler\Concerns\InteractsWithUi;
 use App\Models\Batiment;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Batiments extends Component
 {
-    use InteractsWithUi;
+    use InteractsWithPagination, InteractsWithUi;
+
+    #[Url(except: '')]
+    public $search = '';
 
     public $name, $address, $description;
     public $batiment_id;
@@ -29,14 +34,30 @@ class Batiments extends Component
 
     public function render()
     {
+        $search = trim($this->search);
+
+        // Trois requêtes au total pour la page (bâtiments + comptages, appartements,
+        // contrats + clients), quel que soit le nombre de bâtiments affichés, et
+        // uniquement les colonnes utilisées par la vue.
+        $batiments = Batiment::query()
+            ->select(['id', 'name', 'address', 'description'])
+            ->withCount([
+                'appartements',
+                'appartements as appartements_occupes_count' => fn ($q) => $q->where('statut', true),
+            ])
+            ->with([
+                'appartements' => fn ($q) => $q->select(['id', 'batiment_id', 'nom', 'statut'])->orderBy('nom'),
+                'contrats' => fn ($q) => $q->select(['contrats.id', 'contrats.client_id']),
+                'contrats.client:id,prenom,nom',
+            ])
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->where('name', 'like', "%$search%")
+                ->orWhere('address', 'like', "%$search%")))
+            ->orderBy('name')
+            ->paginate(12);
+
         return view('livewire.tabler.pages.batiments', [
-            'batiments' => Batiment::query()
-                ->with([
-                    'appartements' => fn ($q) => $q->orderBy('nom'),
-                    'contrats.client',
-                ])
-                ->orderBy('name')
-                ->get(),
+            'batiments' => $batiments,
         ])->extends('app.layout')->section('content');
     }
 
@@ -44,11 +65,7 @@ class Batiments extends Component
     {
         $this->validate();
 
-        Batiment::create([
-            'name' => ucfirst($this->name),
-            'address' => ucfirst((string) $this->address),
-            'description' => ucfirst((string) $this->description),
-        ]);
+        Batiment::create($this->payload());
 
         $this->close();
         $this->closeModal('addBatiment');
@@ -58,7 +75,7 @@ class Batiments extends Component
     public function edit($batiment_id)
     {
         $this->resetValidation();
-        $batiment = Batiment::findOrFail($batiment_id);
+        $batiment = Batiment::findOrFail($batiment_id, ['id', 'name', 'address', 'description']);
         $this->batiment_id = $batiment->id;
         $this->name = $batiment->name;
         $this->address = $batiment->address;
@@ -69,11 +86,7 @@ class Batiments extends Component
     {
         $this->validate();
 
-        $batiment = Batiment::findOrFail($this->batiment_id);
-        $batiment->name = ucfirst($this->name);
-        $batiment->address = ucfirst((string) $this->address);
-        $batiment->description = ucfirst((string) $this->description);
-        $batiment->save();
+        Batiment::findOrFail($this->batiment_id)->update($this->payload());
 
         $this->close();
         $this->notify('Bâtiment modifié.');
@@ -83,5 +96,17 @@ class Batiments extends Component
     {
         $this->resetValidation();
         $this->reset('batiment_id', 'name', 'address', 'description');
+    }
+
+    /** Données du formulaire normalisées (majuscule initiale, null si vide). */
+    private function payload(): array
+    {
+        $clean = fn ($value) => filled($value) ? ucfirst(trim((string) $value)) : null;
+
+        return [
+            'name' => $clean($this->name),
+            'address' => $clean($this->address),
+            'description' => $clean($this->description),
+        ];
     }
 }

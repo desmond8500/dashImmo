@@ -14,6 +14,11 @@
                     @yield('content')
                 </div>
             </div>
+            <footer class="footer footer-transparent d-print-none">
+                <div class="container-xl text-secondary small">
+                    {{ config('app.name') }} · v{{ config('app.version') }}
+                </div>
+            </footer>
         </div>
     </div>
 
